@@ -54,10 +54,10 @@ button:disabled{background:#6d7a87;cursor:default}
   <div id="msg" role="status"><p>読み込んでいます…</p></div>
   <form id="form" novalidate hidden>
     <h1><span id="salonTitle"></span> 様<br>BEST SALON REPORT<br class="sp"> お申し込みフォーム</h1>
-    <p>ご契約内容をご確認のうえ、必要な項目をご記入ください。いただいた情報は、ご契約・ご請求と、記事やホームページの制作に使います。</p>
-    <section id="termsBox"></section>
+    <p>必要な項目をご記入のうえ、最後にご契約内容をご確認ください。いただいた情報は、ご契約・ご請求と、記事やホームページの制作に使います。</p>
     <section id="s1"><h2>サロンについて</h2></section>
     <section id="s2"><h2>ご契約者について</h2></section>
+    <section id="termsBox"></section>
     <section id="s4"><h2>ご確認と同意</h2></section>
     <p class="bad" id="formError" role="alert" hidden></p>
     <button id="send">この内容で申し込む</button>
@@ -168,6 +168,9 @@ button:disabled{background:#6d7a87;cursor:default}
     $('salonTitle').textContent = d.salon;
     showTerms(d.terms);
     questions().forEach(function (q) { $(q[0]).append(field(q)); });
+    var same = el('div', { className: 'f' }, [el('label', { className: 'opt' }, [el('input', { type: 'checkbox', id: 'sameAddress' }), el('span', { textContent: '会社の住所は、サロンの住所と同じ' })])]);
+    same.dataset.corp = '1';
+    document.querySelector('[data-name=companyZip]').before(same);
     var docs = el('div', { className: 'f' }, [el('label', { textContent: '規約' })]);
     docs.firstChild.replaceWith(el('p', { textContent: '次の規約をお読みください。', style: 'font-weight:600;font-size:15px;margin-bottom:4px' }));
     docs.append(el('ul', {}, d.terms.docs.map(function (x) { return el('li', {}, [el('a', { href: x.url, target: '_blank', rel: 'noopener', textContent: x.label })]); })));
@@ -198,24 +201,35 @@ button:disabled{background:#6d7a87;cursor:default}
     questions().concat([['s4', 'signer']]).forEach(function (q) { out[q[1]] = value(q[1]); });
     return out;
   }
-  function corp() { document.querySelectorAll('[data-corp]').forEach(function (b) { b.hidden = value('entity') !== '法人'; }); }
+  // 「法人」のときだけ会社の欄を出す。「サロンの住所と同じ」なら、住所を写して欄を隠す
+  function corp() {
+    var on = value('entity') === '法人', same = $('sameAddress').checked;
+    document.querySelectorAll('[data-corp]').forEach(function (b) { b.hidden = !on; });
+    if (!same) return;
+    [['salonZip', 'companyZip'], ['salonAddress', 'companyAddress']].forEach(function (p) {
+      $(p[1]).value = $(p[0]).value;
+      document.querySelector('[data-name=' + p[1] + ']').hidden = true;
+    });
+  }
   function fill(d) {
     Object.keys(d || {}).forEach(function (k) {
       var i = $(k);
       if (i && i.name === k) i.value = d[k] || '';
       document.querySelectorAll('input[type=radio][name="' + k + '"]').forEach(function (r) { r.checked = r.value === d[k]; });
     });
+    $('sameAddress').checked = !!d && d.entity === '法人' && !!d.companyAddress && d.companyAddress === d.salonAddress && d.companyZip === d.salonZip;
     corp();
   }
   $('form').addEventListener('input', function (e) {
     var i = e.target, z = i.value.normalize('NFKC').replace(/\D/g, '');
     var box = i.closest('[data-name]');
     if (box && box.querySelector('.bad')) mark(box.dataset.name, '');
-    if (i.name === 'entity') corp();
+    if (i.id === 'sameAddress' && !i.checked) { $('companyZip').value = ''; $('companyAddress').value = ''; }
     if (i.dataset.to && z.length === 7) {
       i.value = z.slice(0, 3) + '-' + z.slice(3);
-      call('lookupZip', [z], function (a) { var to = $(i.dataset.to); if (a && !to.value.trim()) to.value = a; });
+      call('lookupZip', [z], function (a) { var to = $(i.dataset.to); if (a && !to.value.trim()) { to.value = a; corp(); } });
     }
+    corp();
     if (!data || data.state !== 'open') return;
     clearTimeout(timer);
     timer = setTimeout(function () {
@@ -227,7 +241,7 @@ note('保存しています…');
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!data || data.state !== 'open') return;
-    clearTimeout(timer); note('');
+    clearTimeout(timer); note(''); corp();
     $('formError').hidden = true;
     var out = {}, first;
     questions().concat([['s4', 'signer', '', 'text', 1]]).forEach(function (q) {
