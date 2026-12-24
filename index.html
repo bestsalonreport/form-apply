@@ -24,7 +24,6 @@ td:last-child{text-align:right;white-space:nowrap;font-weight:600;padding-left:1
 .total td{border:0;padding:12px 0 0}
 .total + .total td{padding-top:2px}
 ul{margin:0;padding-left:1.3em;font-size:14px;line-height:1.75}
-.start{margin:0;font-size:15px}
 @media(min-width:560px){.sp{display:none}}
 .remark{white-space:pre-wrap;font-size:15px}
 .f{margin:22px 0 0;border:0;padding:0;min-width:0}
@@ -138,18 +137,17 @@ button:disabled{background:#6d7a87;cursor:default}
     var b = $('termsBox');
     b.append(el('h2', { textContent: 'ご契約内容' }));
     var table = el('table', {}, t.lines.map(function (l) {
-      return el('tr', {}, [el('td', {}, [l.item, el('small', { textContent: l.service })]),
+      return el('tr', {}, [el('td', { textContent: l.item }),
         el('td', {}, [yen(l.amount), el('small', { textContent: l.cycle === '初回' ? '初回のみ' : '毎月' })])]);
     }));
     [['初回のみの合計', t.first], ['毎月の合計', t.monthly]].forEach(function (x) {
       if (x[1] || x[0] === '毎月の合計') table.append(el('tr', { className: 'total' }, [el('td', { textContent: x[0] }), el('td', { textContent: t.ready ? yen(x[1]) : '確認中' })]));
     });
     b.append(table, el('p', { className: 'hint', textContent: '金額はすべて税込です。', style: 'margin-top:8px' }));
-    b.append(el('p', { className: 'start', textContent: '※ご請求開始日：' + t.start }));
+    b.append(el('h3', { textContent: '備考' }), el('p', { className: 'remark', textContent: (t.remark ? t.remark + '\n' : '') + '※ご請求開始日：' + t.start }));
     t.notes.forEach(function (n) {
       b.append(el('h3', { textContent: n.service + 'について' }), el('ul', {}, n.items.map(function (i) { return el('li', { textContent: i }); })));
     });
-    if (t.remark) b.append(el('h3', { textContent: '備考' }), el('p', { className: 'remark', textContent: t.remark }));
   }
 
   function message(title, text) {
