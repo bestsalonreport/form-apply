@@ -145,11 +145,11 @@ button:disabled{background:#6d7a87;cursor:default}
       if (x[1] || x[0] === '毎月の合計') table.append(el('tr', { className: 'total' }, [el('td', { textContent: x[0] }), el('td', { textContent: t.ready ? yen(x[1]) : '確認中' })]));
     });
     b.append(table, el('p', { className: 'hint', textContent: '金額はすべて税込です。', style: 'margin-top:8px' }));
+    if (t.remark) b.append(el('h3', { textContent: '備考' }), el('p', { className: 'remark', textContent: t.remark }));
     b.append(el('p', { className: 'start', textContent: '※ご請求開始日：' + t.start }));
     t.notes.forEach(function (n) {
       b.append(el('h3', { textContent: n.service + 'について' }), el('ul', {}, n.items.map(function (i) { return el('li', { textContent: i }); })));
     });
-    if (t.remark) b.append(el('h3', { textContent: '備考' }), el('p', { className: 'remark', textContent: t.remark }));
   }
 
   function message(title, text) {
