@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEST SALON REPORT お申し込みフォーム</title>
+<style>
+:root{--ink:#16304a;--sub:#5b6875;--line:#d9dee3;--gold:#8f6f35;--paper:#f7f4ee;--err:#b3261e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.8 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:40px 20px 72px}
+h1{font-size:26px;line-height:1.45;margin:0 0 12px}
+h2{font-size:19px;margin:0 0 16px;line-height:1.5}
+h3{font-size:15px;margin:20px 0 4px}
+p{margin:0 0 12px}
+section{background:#fff;border:1px solid var(--line);border-radius:6px;padding:24px 20px;margin-top:20px}
+table{width:100%;border-collapse:collapse}
+td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;color:var(--sub);font-size:13px}
+td:last-child{text-align:right;white-space:nowrap;font-weight:600;padding-left:12px}
+.total td{border:0;padding:12px 0 0}
+.total + .total td{padding-top:2px}
+ul{margin:0;padding-left:1.3em;font-size:14px;line-height:1.75}
+.start{margin:0;font-size:15px}
+@media(min-width:560px){.sp{display:none}}
+.remark{white-space:pre-wrap;font-size:15px}
+.f{margin:22px 0 0;border:0;padding:0;min-width:0}
+h2+.f{margin-top:0}
+.f>label:not(.opt),legend{display:block;font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
+.must{color:var(--err);font-size:12px;font-weight:600;margin-left:8px}
+.hint{font-size:13px;color:var(--sub);margin:-2px 0 6px;line-height:1.6}
+input[type=text],input[type=tel],input[type=email],textarea{width:100%;font:inherit;color:inherit;padding:11px 12px;border:1px solid #8b96a1;border-radius:4px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #7aa6d1;outline-offset:1px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.opt input{width:20px;height:20px;margin:4px 0 0;flex:none;accent-color:var(--ink)}
+.bad{color:var(--err);font-size:14px;margin:6px 0 0}
+[aria-invalid=true]{border-color:var(--err)!important}
+a{color:#1d5a92}
+button{width:100%;font:inherit;font-weight:600;font-size:17px;padding:15px;border:0;border-radius:4px;background:var(--ink);color:#fff;cursor:pointer;margin-top:20px}
+button:disabled{background:#6d7a87;cursor:default}
+.bar{background:var(--ink);color:#fff;font-size:14px;padding:10px 20px;text-align:center}
+#formError{margin-top:16px}
+#saved{position:fixed;left:12px;right:12px;bottom:12px;max-width:640px;margin:0 auto;background:var(--ink);color:#fff;font-size:14px;line-height:1.6;padding:10px 16px;border-radius:6px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#saved:empty{display:none}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" hidden></div>
+<main>
+  <div id="msg" role="status"><p>読み込んでいます…</p></div>
+  <form id="form" novalidate hidden>
+    <h1><span id="salonTitle"></span> 様<br>BEST SALON REPORT<br class="sp"> お申し込みフォーム</h1>
+    <p>ご契約内容をご確認のうえ、必要な項目をご記入ください。いただいた情報は、ご契約・ご請求と、記事やホームページの制作に使います。</p>
+    <section id="termsBox"></section>
+    <section id="s1"><h2>サロンについて</h2></section>
+    <section id="s2"><h2>ご契約者について</h2></section>
+    <section id="s4"><h2>ご確認と同意</h2></section>
+    <p class="bad" id="formError" role="alert" hidden></p>
+    <button id="send">この内容で申し込む</button>
+  </form>
+</main>
+<div id="saved" role="status"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var live = typeof google !== 'undefined' && google.script && google.script.run;
+  var data, id = '', timer, hide;
+  function note(text, ms) { clearTimeout(hide); $('saved').textContent = text; if (ms) hide = setTimeout(function () { $('saved').textContent = ''; }, ms); }
+  // GitHubに置くページだけ、ここにスクリプトのURL（/exec）が入る
+  var GAS_URL = 'https://script.google.com/macros/s/AKfycbwHWqIv8KV5qopZffziKiJH6li4ZUPXvILbtNWnGdgKF2ulSfPZplESK5_GnwYmHgClFQ/exec';
+  function call(fn, args, ok, ng) {
+    if (GAS_URL) {
+      fetch(GAS_URL, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: fn, args: args }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { if (!r.ok) throw new Error(); ok(r.value); })
+        .catch(function () { if (ng) ng(); });
+      return;
+    }
+    if (!live) return setTimeout(function () { ok(window.MOCK[fn].apply(null, args)); }, 250);
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(ng || function () {});
+    r[fn].apply(r, args);
+  }
+
+  // [区画, 名前, 見出し, 種類, 必須, 補足 or 選択肢, 補足]
+  function questions() {
+    var q = [
+      ['s1', 'salon', 'サロン名', 'text', 1],
+      ['s1', 'salonZip', '郵便番号', 'zip', 1, '', 'salonAddress'],
+      ['s1', 'salonAddress', 'サロンの住所', 'text', 1, '違うところがあれば直してください'],
+      ['s1', 'salonTel', 'サロンの電話番号', 'tel', 1],
+      ['s1', 'owner', 'サロン代表者のお名前', 'text', 1],
+      ['s1', 'ownerTel', '代表者の電話番号', 'tel', 0, '日中につながる番号'],
+      ['s1', 'email', 'メールアドレス', 'email', 1, data.copy ? 'お申し込みの控えをお送りします' : 'ご連絡に使います'],
+      ['s1', 'staff', 'ご担当者のお名前', 'text', 0, '代表者と別の方が窓口になる場合'],
+      ['s1', 'staffTel', 'ご担当者の電話番号', 'tel', 0],
+      ['s2', 'entity', '法人か個人事業主か', 'radio', 1, ['法人', '個人事業主']],
+      ['s2', 'company', '会社名', 'text', 'corp'],
+      ['s2', 'companyRep', '肩書・代表者名', 'text', 'corp', '例：代表取締役 山田 花子'],
+      ['s2', 'companyZip', '会社の郵便番号', 'zip', 'corp', '入れると、住所の途中まで自動で入ります', 'companyAddress'],
+      ['s2', 'companyAddress', '会社の住所', 'text', 'corp']
+    ];
+    return q;
+  }
+
+  function el(tag, props, kids) {
+    var e = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) { if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); });
+    (kids || []).forEach(function (c) { e.append(c); });
+    return e;
+  }
+  function yen(n) { return n == null ? '確認中' : n === 0 ? '無料' : n.toLocaleString('ja-JP') + '円'; }
+
+  function field(q) {
+    var name = q[1], radio = q[3] === 'radio', hint = radio ? q[6] : q[5];
+    var must = el('span', { className: 'must', textContent: '必須', hidden: q[4] !== 1 });
+    var head = el(radio ? 'legend' : 'label', radio ? {} : { htmlFor: name }, [q[2], must]);
+    var box = el(radio ? 'fieldset' : 'div', { className: 'f' }, [head]);
+    box.dataset.name = name;
+    if (q[4] === 'corp') { box.dataset.corp = '1'; box.hidden = true; must.hidden = false; }
+    if (hint) box.append(el('p', { className: 'hint', id: name + '-h', textContent: hint }));
+    if (radio) q[5].forEach(function (v) {
+      box.append(el('label', { className: 'opt' }, [el('input', { type: 'radio', name: name, value: v }), el('span', { textContent: v })]));
+    }); else {
+      var i = el(q[3] === 'textarea' ? 'textarea' : 'input', { id: name, name: name });
+      if (q[3] !== 'textarea') i.type = q[3] === 'zip' ? 'text' : q[3];
+      if (q[3] === 'zip') { i.inputMode = 'numeric'; i.placeholder = '000-0000'; i.dataset.to = q[6]; }
+      if (hint) i.setAttribute('aria-describedby', name + '-h');
+      box.append(i);
+    }
+    return box;
+  }
+
+  function showTerms(t) {
+    var b = $('termsBox');
+    b.append(el('h2', { textContent: 'ご契約内容' }));
+    var table = el('table', {}, t.lines.map(function (l) {
+      return el('tr', {}, [el('td', {}, [l.item, el('small', { textContent: l.service })]),
+        el('td', {}, [yen(l.amount), el('small', { textContent: l.cycle === '初回' ? '初回のみ' : '毎月' })])]);
+    }));
+    [['初回のみの合計', t.first], ['毎月の合計', t.monthly]].forEach(function (x) {
+      if (x[1] || x[0] === '毎月の合計') table.append(el('tr', { className: 'total' }, [el('td', { textContent: x[0] }), el('td', { textContent: t.ready ? yen(x[1]) : '確認中' })]));
+    });
+    b.append(table, el('p', { className: 'hint', textContent: '金額はすべて税込です。', style: 'margin-top:8px' }));
+    b.append(el('p', { className: 'start', textContent: '※ご請求開始日：' + t.start }));
+    t.notes.forEach(function (n) {
+      b.append(el('h3', { textContent: n.service + 'について' }), el('ul', {}, n.items.map(function (i) { return el('li', { textContent: i }); })));
+    });
+    if (t.remark) b.append(el('h3', { textContent: '備考' }), el('p', { className: 'remark', textContent: t.remark }));
+  }
+
+  function message(title, text) {
+    $('form').hidden = true;
+    $('msg').hidden = false;
+    $('msg').replaceChildren(el('h1', { textContent: title }), el('p', { textContent: text }));
+    window.scrollTo(0, 0);
+  }
+
+  function show(d) {
+    data = d;
+    if (d.state === 'none') return message('フォームが見つかりません', 'お手数ですが、担当者からお送りしたURLをもう一度ご確認ください。');
+    if (d.state === 'done') return message('お申し込みは受付済みです', '内容の変更やご質問は、担当者へご連絡ください。');
+    if (d.state === 'wait') { $('bar').hidden = false; $('bar').textContent = 'ただいま内容を確認しています。まだ送信できません。'; $('send').disabled = true; }
+    ['termsBox', 's1', 's2', 's4'].forEach(function (s) { $(s).querySelectorAll(s === 'termsBox' ? ':scope > *' : ':scope > .f').forEach(function (x) { x.remove(); }); });
+    $('salonTitle').textContent = d.salon;
+    showTerms(d.terms);
+    questions().forEach(function (q) { $(q[0]).append(field(q)); });
+    var docs = el('div', { className: 'f' }, [el('label', { textContent: '規約' })]);
+    docs.firstChild.replaceWith(el('p', { textContent: '次の規約をお読みください。', style: 'font-weight:600;font-size:15px;margin-bottom:4px' }));
+    docs.append(el('ul', {}, d.terms.docs.map(function (x) { return el('li', {}, [el('a', { href: x.url, target: '_blank', rel: 'noopener', textContent: x.label })]); })));
+    var agree = el('div', { className: 'f' }, [el('label', { className: 'opt' }, [el('input', { type: 'checkbox', id: 'agree' }), el('span', { textContent: '規約とご契約内容に同意し、サービスを申し込みます' })])]);
+    agree.dataset.name = 'agree';
+    $('s4').append(docs, agree, field(['s4', 'signer', 'お申込者のお名前', 'text', 1, 'ご署名の代わりになります。フルネームでご記入ください']));
+    fill(d.draft);
+    $('msg').hidden = true; $('form').hidden = false;
+  }
+
+  function value(name) {
+    var r = document.querySelector('input[name="' + name + '"]:checked');
+    if (r) return r.value;
+    var i = $(name);
+    return i ? i.value.trim() : '';
+  }
+  function mark(name, text) {
+    var box = document.querySelector('[data-name="' + name + '"]'), old = box.querySelector('.bad');
+    if (old) old.remove();
+    var i = box.querySelector('input,textarea');
+    if (text) { box.append(el('p', { className: 'bad', textContent: text })); i.setAttribute('aria-invalid', 'true'); return i; }
+    i.removeAttribute('aria-invalid');
+  }
+  function fail(text) { $('formError').textContent = text; $('formError').hidden = false; $('send').disabled = false; $('send').textContent = 'この内容で申し込む'; }
+
+  function answers() {
+    var out = {};
+    questions().concat([['s4', 'signer']]).forEach(function (q) { out[q[1]] = value(q[1]); });
+    return out;
+  }
+  function corp() { document.querySelectorAll('[data-corp]').forEach(function (b) { b.hidden = value('entity') !== '法人'; }); }
+  function fill(d) {
+    Object.keys(d || {}).forEach(function (k) {
+      var i = $(k);
+      if (i && i.name === k) i.value = d[k] || '';
+      document.querySelectorAll('input[type=radio][name="' + k + '"]').forEach(function (r) { r.checked = r.value === d[k]; });
+    });
+    corp();
+  }
+  $('form').addEventListener('input', function (e) {
+    var i = e.target, z = i.value.normalize('NFKC').replace(/\D/g, '');
+    var box = i.closest('[data-name]');
+    if (box && box.querySelector('.bad')) mark(box.dataset.name, '');
+    if (i.name === 'entity') corp();
+    if (i.dataset.to && z.length === 7) {
+      i.value = z.slice(0, 3) + '-' + z.slice(3);
+      call('lookupZip', [z], function (a) { var to = $(i.dataset.to); if (a && !to.value.trim()) to.value = a; });
+    }
+    if (!data || data.state !== 'open') return;
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+note('保存しています…');
+      call('saveDraft', [id, answers()], function (r) { r && r.ok ? note('保存しました。途中で閉じても、同じURLから続けられます。', 8000) : note(''); }, function () { note('保存できませんでした。通信の状態をご確認ください。', 8000); });
+    }, 2500);
+  });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!data || data.state !== 'open') return;
+    clearTimeout(timer); note('');
+    $('formError').hidden = true;
+    var out = {}, first;
+    questions().concat([['s4', 'signer', '', 'text', 1]]).forEach(function (q) {
+      var v = out[q[1]] = value(q[1]);
+      var must = q[4] === 1 || (q[4] === 'corp' && value('entity') === '法人');
+      var bad = must && !v ? (q[3] === 'radio' ? '選んでください' : 'ご記入ください')
+        : v && q[3] === 'email' && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v) ? 'メールアドレスをご確認ください' : '';
+      var i = mark(q[1], bad);
+      if (i && (!first || i.compareDocumentPosition(first) & 4)) first = i;
+    });
+    out.agree = $('agree').checked;
+    var i = mark('agree', out.agree ? '' : 'ご確認のうえ、チェックしてください');
+    if (i && (!first || i.compareDocumentPosition(first) & 4)) first = i;
+    if (first) { first.focus(); first.scrollIntoView({ block: 'center' }); return; }
+    $('send').disabled = true; $('send').textContent = '送信しています…';
+    var ok = function (r) {
+      if (r && r.ok) message('お申し込みを受け付けました', 'ありがとうございます。' + (data.copy ? 'ご記入のメールアドレスに控えをお送りします。' : '') + 'この後の進め方は、担当者からご連絡します。');
+      else fail((r && r.error) || '送信できませんでした。');
+    };
+    call('submitForm', [id, data.key, out], ok, function () { fail('送信できませんでした。通信の状態をご確認のうえ、もう一度お試しください。'); });
+  });
+
+  if (GAS_URL) {
+    id = new URLSearchParams(location.search).get('id') || '';
+    call('getForm', [id], show, function () { message('読み込めませんでした', '通信の状態をご確認のうえ、もう一度開いてください。'); });
+  } else if (live) {
+    google.script.url.getLocation(function (loc) {
+      id = loc.parameter.id || '';
+      google.script.run.withSuccessHandler(show).withFailureHandler(function () { message('読み込めませんでした', '時間をおいて、もう一度開いてください。'); }).getForm(id);
+    });
+  } else {
+    window.MOCK ? window.MOCK.start(show) : message('読み込めませんでした', '担当者からお送りしたURLから開いてください。');
+  }
+})();
+</script>
+</body>
+</html>
